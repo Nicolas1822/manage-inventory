@@ -88,7 +88,6 @@ echo -e "${GREEN}✅ Clave de aplicación generada.${NC}"
 # -------------------------------------------------------
 echo -e "${YELLOW}[7/7]${NC} Ejecutando migraciones y seeders..."
 docker compose exec app php artisan migrate --seed --force
-docker compose exec app php artisan migrate --path=database/migrations/triggers
 docker compose exec app php artisan migrate --path=database/migrations/alter
 docker compose exec app php artisan storage:link
 
