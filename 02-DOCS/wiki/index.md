@@ -29,3 +29,9 @@
 | Plan | Estado | Spec |
 |---|---|---|
 | [negocio-compartido](sdd/plans/negocio-compartido.md) | planned (autopiloto) | [negocio-compartido](sdd/specs/negocio-compartido.md) |
+
+## ftd
+
+| Funcionalidad | Estado | Qué resuelve |
+|---|---|---|
+| [stock-ventas-sin-triggers](ftd/stock-ventas-sin-triggers.md) | in-progress | El stock de ventas se ajusta desde el código, sin triggers SQL |

@@ -2,11 +2,13 @@
 
 namespace App\Filament\Resources;
 
+use App\Exceptions\VentaFacturadaException;
 use App\Filament\Resources\VentaResource\Pages;
 use App\Models\Inventario;
 use App\Models\Producto;
 use App\Models\Venta;
 use App\Models\VentaDetalle;
+use App\Services\StockVentas;
 use Filament\Forms\Components\Actions;
 use Filament\Forms\Components\Actions\Action;
 use Filament\Forms\Components\Card;
@@ -25,11 +27,11 @@ use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
-use Filament\Support\Exceptions\Halt;
 use Filament\Tables;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class VentaResource extends Resource
 {
@@ -209,48 +211,8 @@ class VentaResource extends Resource
 
                                                     $component->state($productos);
                                                 }
-                                            })
-                                            ->saveRelationshipsUsing(function (Venta $record, array $state) {
-                                                $nuevosDetalles = collect($state)->keyBy('id_producto');
-                                                $viejosDetalles = $record->ventaDetalle->keyBy('id_producto');
-                                                foreach ($nuevosDetalles as $idProducto => $dataDetalleNuevo) {
-                                                    $detalleViejo = $viejosDetalles->get($idProducto);
-                                                    $inventario = Inventario::query()
-                                                        ->join('producto', 'inventario.id_producto', '=', 'producto.id')
-                                                        ->select('producto.nombre_producto', 'inventario.cantidad_disponible')
-                                                        ->where('inventario.id_producto', $dataDetalleNuevo['id_producto'])
-                                                        ->first();
-                                                    if ($detalleViejo) {
-                                                        $stockDisponibleReal = ($inventario?->cantidad_disponible ?? 0) + $detalleViejo['cantidad_vendida_producto'];
-                                                        if ($stockDisponibleReal < (int) $dataDetalleNuevo['cantidad_vendida_producto']) {
-                                                            Notification::make()
-                                                                ->title('Inventario insuficiente')
-                                                                ->body("No hay suficiente stock para el producto {$inventario->nombre_producto}. Disponibles: ".($inventario?->cantidad_disponible ?? 0))
-                                                                ->danger()
-                                                                ->send();
-                                                            throw new Halt;
-                                                        }
-                                                        $detalleViejo->update($dataDetalleNuevo);
-                                                    } else {
-                                                        if ($inventario->cantidad_disponible < (int) $dataDetalleNuevo['cantidad_vendida_producto']) {
-                                                            Notification::make()
-                                                                ->title('Inventario insuficiente')
-                                                                ->body("No hay suficiente stock para el producto {$inventario->nombre_producto}. Disponibles: ".($inventario?->cantidad_disponible ?? 0))
-                                                                ->danger()
-                                                                ->send();
-                                                            throw new Halt;
-                                                        }
-                                                        $record->ventaDetalle()->create($dataDetalleNuevo);
-                                                        self::modificarCantidadProductoInventario($dataDetalleNuevo);
-                                                    }
-                                                }
-
-                                                foreach ($viejosDetalles as $idProducto => $detalleViejo) {
-                                                    if (! $nuevosDetalles->has($idProducto)) {
-                                                        $detalleViejo->delete();
-                                                    }
-                                                }
                                             }),
+                                        // Los detalles y el stock los guardan CreateVenta y EditVenta con StockVentas.
 
                                         Placeholder::make('total_label')
                                             ->label('Total:')
@@ -353,25 +315,38 @@ class VentaResource extends Resource
             ])
             ->bulkActions([
                 Tables\Actions\BulkActionGroup::make([
-                    Tables\Actions\DeleteBulkAction::make(),
+                    Tables\Actions\DeleteBulkAction::make()
+                        ->using(fn (Collection $records) => self::anularVentas($records)),
                 ]),
             ]);
     }
 
-    public static function modificarCantidadProductoInventario(array $data): void
+    /**
+     * Borra las ventas devolviendo su stock. Las que tienen factura electrónica se omiten.
+     *
+     * @param  Collection<int, Venta>  $records
+     */
+    private static function anularVentas(Collection $records): void
     {
-        $obtenerPoducto = Producto::find($data['id_producto']);
-        if ($obtenerPoducto) {
-            $obtenerPoducto->cantidad_vendida += $data['cantidad_vendida_producto'];
-            $obtenerPoducto->save();
+        $stock = app(StockVentas::class);
+        $omitidas = 0;
+
+        foreach ($records as $venta) {
+            try {
+                $stock->anular($venta);
+            } catch (VentaFacturadaException) {
+                $omitidas++;
+            }
         }
 
-        $inventario = Inventario::where('id_producto', $data['id_producto'])
-            ->first();
-
-        if ($inventario) {
-            $inventario->cantidad_disponible -= $data['cantidad_vendida_producto'];
-            $inventario->save();
+        if ($omitidas > 0) {
+            Notification::make()
+                ->title($omitidas === 1
+                    ? '1 venta con factura electrónica no se eliminó'
+                    : "{$omitidas} ventas con factura electrónica no se eliminaron")
+                ->body('Una venta facturada se anula con una nota crédito.')
+                ->warning()
+                ->send();
         }
     }
 
