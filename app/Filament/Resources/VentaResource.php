@@ -8,6 +8,7 @@ use App\Models\Inventario;
 use App\Models\Producto;
 use App\Models\Venta;
 use App\Models\VentaDetalle;
+use App\Services\NegocioActual;
 use App\Services\StockVentas;
 use Filament\Forms\Components\Actions;
 use Filament\Forms\Components\Actions\Action;
@@ -42,6 +43,14 @@ class VentaResource extends Resource
     protected static ?string $navigationIcon = 'heroicon-o-shopping-cart';
 
     protected static ?int $navigationSort = 3;
+
+    /**
+     * RequiereNegocio exige un negocio activo; además, la VentaPolicy decide por rol.
+     */
+    public static function canCreate(): bool
+    {
+        return app(NegocioActual::class)->tieneNegocio() && static::can('create');
+    }
 
     public static function form(Form $form): Form
     {

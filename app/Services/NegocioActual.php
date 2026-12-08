@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\RolNegocio;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
@@ -16,6 +17,8 @@ class NegocioActual
     private bool $resuelto = false;
 
     private ?int $id = null;
+
+    private ?RolNegocio $rol = null;
 
     public function hayUsuario(): bool
     {
@@ -34,12 +37,19 @@ class NegocioActual
      */
     public function id(): ?int
     {
-        if (! $this->resuelto) {
-            $this->id = $this->resolver();
-            $this->resuelto = true;
-        }
+        $this->resolver();
 
         return $this->id;
+    }
+
+    /**
+     * Rol del usuario en el negocio activo; null en los mismos casos que id().
+     */
+    public function rol(): ?RolNegocio
+    {
+        $this->resolver();
+
+        return $this->rol;
     }
 
     public function tieneNegocio(): bool
@@ -51,18 +61,29 @@ class NegocioActual
     {
         $this->resuelto = false;
         $this->id = null;
+        $this->rol = null;
     }
 
-    private function resolver(): ?int
+    private function resolver(): void
     {
+        if ($this->resuelto) {
+            return;
+        }
+
+        $this->resuelto = true;
         $usuario = Auth::user();
 
         if (! $usuario instanceof User) {
-            return null;
+            return;
         }
 
-        $id = $usuario->negocios()->where('sesion.estado', true)->value('sesion.id');
+        $negocio = $usuario->negocios()->where('sesion.estado', true)->first(['sesion.id']);
 
-        return $id === null ? null : (int) $id;
+        if ($negocio === null) {
+            return;
+        }
+
+        $this->id = (int) $negocio->id;
+        $this->rol = RolNegocio::tryFrom((string) $negocio->pivot->rol);
     }
 }

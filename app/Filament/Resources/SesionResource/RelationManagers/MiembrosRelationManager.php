@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\SesionResource\RelationManagers;
 
+use App\Enums\RolNegocio;
 use App\Exceptions\UsuarioYaAsignadoException;
 use App\Models\User;
 use App\Services\MembresiaNegocio;
@@ -25,9 +26,14 @@ class MiembrosRelationManager extends RelationManager
             ->columns([
                 Tables\Columns\TextColumn::make('name')->label('Nombre')->searchable(),
                 Tables\Columns\TextColumn::make('email')->searchable(),
+                Tables\Columns\TextColumn::make('rol')
+                    ->label('Rol')
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): string => RolNegocio::tryFrom((string) $state)?->getLabel() ?? '—')
+                    ->color(fn (?string $state): string => RolNegocio::tryFrom((string) $state)?->getColor() ?? 'gray'),
             ])
             ->headerActions([$this->accionAsignar()])
-            ->actions([$this->accionQuitar()]);
+            ->actions([$this->accionCambiarRol(), $this->accionQuitar()]);
     }
 
     private function accionAsignar(): Tables\Actions\Action
@@ -41,10 +47,15 @@ class MiembrosRelationManager extends RelationManager
                     ->options(fn (): array => User::query()->orderBy('name')->pluck('name', 'id')->all())
                     ->searchable()
                     ->required(),
+                $this->campoRol(),
             ])
             ->action(function (array $data): void {
                 try {
-                    app(MembresiaNegocio::class)->asignar(User::findOrFail($data['id_user']), $this->getOwnerRecord());
+                    app(MembresiaNegocio::class)->asignar(
+                        User::findOrFail($data['id_user']),
+                        $this->getOwnerRecord(),
+                        RolNegocio::from($data['rol']),
+                    );
                 } catch (UsuarioYaAsignadoException $e) {
                     Notification::make()->title($e->getMessage())->danger()->send();
 
@@ -53,6 +64,30 @@ class MiembrosRelationManager extends RelationManager
 
                 Notification::make()->title('Usuario asignado')->success()->send();
             });
+    }
+
+    private function accionCambiarRol(): Tables\Actions\Action
+    {
+        return Tables\Actions\Action::make('cambiarRol')
+            ->label('Cambiar rol')
+            ->icon('heroicon-o-shield-check')
+            ->fillForm(fn (Model $record): array => ['rol' => $record->rol])
+            ->form([$this->campoRol()])
+            ->action(function (Model $record, array $data): void {
+                app(MembresiaNegocio::class)->cambiarRol($record, $this->getOwnerRecord(), RolNegocio::from($data['rol']));
+
+                Notification::make()->title('Rol actualizado')->success()->send();
+            });
+    }
+
+    private function campoRol(): Forms\Components\Select
+    {
+        return Forms\Components\Select::make('rol')
+            ->label('Rol')
+            ->options(RolNegocio::class)
+            ->default(RolNegocio::Vendedor->value)
+            ->helperText('Solo el administrador puede eliminar ventas. El observador solo consulta.')
+            ->required();
     }
 
     private function accionQuitar(): Tables\Actions\Action

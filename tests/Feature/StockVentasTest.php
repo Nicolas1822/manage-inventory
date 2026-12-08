@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\RolNegocio;
 use App\Exceptions\StockInsuficienteException;
 use App\Exceptions\VentaFacturadaException;
 use App\Filament\Resources\VentaResource\Pages\EditVenta;
@@ -46,7 +47,8 @@ class StockVentasTest extends TestCase
 
         $this->usuario = User::factory()->create();
         $negocio = Sesion::create(['nombre' => 'Stock', 'codigo' => uniqid('stock'), 'estado' => true]);
-        (new MembresiaNegocio)->asignar($this->usuario, $negocio);
+        // Editar y borrar ventas es cosa del administrador (VentaPolicy).
+        (new MembresiaNegocio)->asignar($this->usuario, $negocio, RolNegocio::Administrador);
 
         $this->actingAs($this->usuario);
         app(NegocioActual::class)->refrescar();

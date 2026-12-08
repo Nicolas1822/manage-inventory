@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Enums\RolNegocio;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -51,7 +52,18 @@ class User extends Authenticatable
     public function negocios(): BelongsToMany
     {
         return $this->belongsToMany(Sesion::class, 'sesion_usuario', 'id_user', 'id_sesion')
+            ->withPivot('rol')
             ->withTimestamps();
+    }
+
+    /**
+     * Rol en su negocio activo; null si no tiene negocio o está desactivado.
+     */
+    public function rolEnNegocio(): ?RolNegocio
+    {
+        $rol = $this->negocios()->where('sesion.estado', true)->first()?->pivot->rol;
+
+        return $rol === null ? null : RolNegocio::tryFrom($rol);
     }
 
     public function inventario()

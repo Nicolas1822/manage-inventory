@@ -168,7 +168,8 @@ desaconseja.
   negocio. En este ciclo siguen siendo comunes. *Riesgo:* dos negocios reales con NIT distinto no
   pueden facturar electrónicamente con su propia numeración hasta resolverlo.
 - **decisión diferida** — Roles dentro del negocio (la columna de rol ya está comentada en el
-  esquema). Fuera de este ciclo.
+  esquema). Fuera de este ciclo. *Resuelta el 2026-12-08 en
+  [ftd/roles-negocio-ventas](../../ftd/roles-negocio-ventas.md), por ahora solo para ventas.*
 - **área no formulable** — Qué significa «borrar un negocio» con datos y facturas electrónicas
   emitidas. Por ahora solo existe desactivar.
 
