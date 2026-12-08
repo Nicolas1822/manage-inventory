@@ -35,3 +35,4 @@
 | Funcionalidad | Estado | Qué resuelve |
 |---|---|---|
 | [stock-ventas-sin-triggers](ftd/stock-ventas-sin-triggers.md) | in-progress | El stock de ventas se ajusta desde el código, sin triggers SQL |
+| [roles-negocio-ventas](ftd/roles-negocio-ventas.md) | in-progress | Roles por negocio: solo el administrador edita y borra ventas |

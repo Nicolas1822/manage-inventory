@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\RolNegocio;
 use App\Exceptions\UsuarioYaAsignadoException;
 use App\Models\Sesion;
 use App\Models\User;
@@ -14,12 +15,12 @@ class MembresiaNegocio
     /**
      * @throws UsuarioYaAsignadoException si el usuario ya está en otro negocio.
      */
-    public function asignar(User $usuario, Sesion $negocio): void
+    public function asignar(User $usuario, Sesion $negocio, RolNegocio $rol = RolNegocio::Vendedor): void
     {
         $actual = $usuario->negocios()->first();
 
         if ($actual === null) {
-            $usuario->negocios()->attach($negocio->id);
+            $usuario->negocios()->attach($negocio->id, ['rol' => $rol->value]);
 
             return;
         }
@@ -27,6 +28,11 @@ class MembresiaNegocio
         if ($actual->id !== $negocio->id) {
             throw UsuarioYaAsignadoException::enNegocio($actual->nombre);
         }
+    }
+
+    public function cambiarRol(User $usuario, Sesion $negocio, RolNegocio $rol): void
+    {
+        $usuario->negocios()->updateExistingPivot($negocio->id, ['rol' => $rol->value]);
     }
 
     public function retirar(User $usuario, Sesion $negocio): void

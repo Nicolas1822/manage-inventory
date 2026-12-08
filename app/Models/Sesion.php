@@ -31,7 +31,7 @@ class Sesion extends Model
             'sesion_usuario',
             'id_sesion',
             'id_user'
-        )->withTimestamps();
+        )->withPivot('rol')->withTimestamps();
     }
 
     public function sesionUsuarios(): HasMany
