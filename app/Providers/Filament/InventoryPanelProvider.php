@@ -2,6 +2,8 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\EditarPerfil;
+use App\Http\Middleware\ExigirCambioContrasena;
 use App\Services\NegocioActual;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -29,6 +31,7 @@ class InventoryPanelProvider extends PanelProvider
             ->path('inventory')
             ->brandName('Manage Inventory')
             ->login()
+            ->profile(EditarPerfil::class, isSimple: false)
             ->colors([
                 'primary' => Color::Amber,
             ])
@@ -65,6 +68,7 @@ class InventoryPanelProvider extends PanelProvider
             ])
             ->authMiddleware([
                 Authenticate::class,
+                ExigirCambioContrasena::class,
             ]);
     }
 }
