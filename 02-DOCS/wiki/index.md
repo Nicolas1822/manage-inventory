@@ -30,9 +30,17 @@
 |---|---|---|
 | [negocio-compartido](sdd/plans/negocio-compartido.md) | planned (autopiloto) | [negocio-compartido](sdd/specs/negocio-compartido.md) |
 
+## sdd/verifications
+
+| Verificación | Veredicto | Qué cubre |
+|---|---|---|
+| [restablecer-contrasena-2026-12-10](sdd/verifications/restablecer-contrasena-2026-12-10.md) | PASS | FTD restablecer-contrasena antes del commit |
+| [restablecer-contrasena-copiar-2026-12-10](sdd/verifications/restablecer-contrasena-copiar-2026-12-10.md) | PASS | Botón «Copiar contraseña» (T8) antes del commit |
+
 ## ftd
 
 | Funcionalidad | Estado | Qué resuelve |
 |---|---|---|
 | [stock-ventas-sin-triggers](ftd/stock-ventas-sin-triggers.md) | in-progress | El stock de ventas se ajusta desde el código, sin triggers SQL |
 | [roles-negocio-ventas](ftd/roles-negocio-ventas.md) | in-progress | Roles por negocio: solo el administrador edita y borra ventas |
+| [restablecer-contrasena](ftd/restablecer-contrasena.md) | in-progress | Restablecer contraseña (temporal visible una vez), «Mi perfil» y cambio obligatorio |

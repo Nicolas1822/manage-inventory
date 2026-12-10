@@ -44,6 +44,7 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
         'es_superadmin' => 'boolean',
+        'debe_cambiar_contrasena' => 'boolean',
     ];
 
     /**
