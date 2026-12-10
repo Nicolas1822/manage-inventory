@@ -26,7 +26,8 @@ Dentro:
 - Contraseña aleatoria de 12 caracteres (letras y números, sin símbolos para dictarla fácil).
   Se guarda hasheada.
 - Se renueva el `remember_token`, así se cierran las sesiones de «Recordarme» del usuario.
-- Aviso persistente con la contraseña nueva; no se guarda en ningún otro sitio.
+- Aviso persistente con la contraseña nueva; no se guarda en ningún otro sitio. La temporal va
+  en letra grande monoespaciada y con un botón «Copiar contraseña».
 
 - Página «Mi perfil» (`->profile()` con página propia `EditarPerfil`): nombre editable, correo
   solo lectura, contraseña nueva + confirmación (mín. 8), **contraseña actual obligatoria** para
@@ -59,6 +60,8 @@ Fuera:
 - [x] T6 · Gate: suite completa en verde y `pint --test --dirty` limpio.
 - [x] T7 · Prueba manual en el panel: restablecer, entrar con la temporal, verse obligado a
       cambiarla, entrar con la nueva.
+- [x] T8 · Botón «Copiar contraseña» en el aviso, con la temporal destacada y plan B para HTTP
+      (pedido del dueño, 2026-12-10) → tests en verde y copia real comprobada en Chrome.
 
 ## Evidence
 
@@ -109,8 +112,29 @@ Los tests corren dentro del contenedor (`docker compose exec -T app php artisan 
     Ventas abre normal.
   - BD: `debe_cambiar_contrasena = false` y la temporal ya no sirve (`Hash::check` → false).
   - Salir y entrar con la nueva → Escritorio directo.
-  - Detalle visual: en el aviso la temporal se ve en letra pequeña y no tiene botón de copiar.
+  - Detalle visual: en el aviso la temporal se ve en letra pequeña y no tiene botón de copiar
+    (resuelto en T8).
+- T8 (2026-12-10):
+  - Tests primero: el aviso destaca la temporal en `<code>` y tiene la acción `copiarContrasena`
+    → 3 failed. Implementado con todo el JavaScript dentro de `x-on:click` → 8 passed.
+  - **Chrome lo desmintió:** el clic no copiaba (`writeText` nunca se llamó). Causa: Filament
+    escapa los atributos extra de las acciones de un aviso dos veces (al guardarlo en la sesión
+    y al reconstruirlo), el navegador decodifica una, y el código llegaba con `&amp;` →
+    `SyntaxError`. El test comparaba tras un solo escape, por eso no lo vio.
+  - Arreglo: la lógica pasa a `window.copiarAlPortapapeles` en
+    `resources/views/filament/copiar-portapapeles.blade.php` (render hook `BODY_END`). El botón
+    lleva `data-copiar` (alfanumérica) y una llamada corta sin caracteres escapables.
+  - Test nuevo: reconstruye la acción con `AccionAviso::fromArray()` como hace Filament y
+    decodifica una vez, igual que el navegador → falla con el código anterior. Más un test de que
+    el panel carga la función con `execCommand('copy')`. 9 passed.
+  - Mutantes: `&&` en el `x-on:click` → «El navegador no recibiría el código del botón intacto»;
+    sin plan B → «el panel carga la función de copiar con plan b»; sin `data-copiar` → «El botón
+    no copia esa contraseña». Código restaurado.
+  - Chrome: clic → tooltip «¡Copiada!»; pegado en un campo = la temporal mostrada (12
+    caracteres). Plan B forzando `isSecureContext = false`, con el portapapeles cargado antes con
+    otro texto: el pegado pasó de `otro-texto` a la temporal y `navigator.clipboard` no se usó.
+  - `php artisan test` → 90 passed (441 assertions). `pint --test --dirty` → PASS.
 
 ## Next
 
-Commit en `dev`. Al fusionar en `main`, el hook pasa este documento a `done`.
+Commit en `dev` (entra en el PR #14). Al fusionar en `main`, el hook pasa este documento a `done`.

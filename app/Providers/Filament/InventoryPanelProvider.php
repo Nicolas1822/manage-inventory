@@ -48,6 +48,10 @@ class InventoryPanelProvider extends PanelProvider
                     return Blade::render("@include('filament.aviso-sin-negocio')");
                 },
             )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn (): string => Blade::render("@include('filament.copiar-portapapeles')"),
+            )
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\\Filament\\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\\Filament\\Pages')
             ->pages([

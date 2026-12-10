@@ -8,6 +8,7 @@ use App\Services\NegocioActual;
 use Filament\Actions;
 use Filament\Forms;
 use Filament\Forms\Form;
+use Filament\Notifications\Actions\Action as AccionAviso;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Tables;
@@ -74,9 +75,28 @@ class UserResource extends Resource
             'debe_cambiar_contrasena' => true,
         ])->save();
 
+        // Filament sanitiza el cuerpo: admite HTML con `style`, pero borra cualquier JavaScript.
+        // La copia va en una acción del aviso. Sus atributos se escapan dos veces por el camino,
+        // así que solo llevan caracteres que el escape no toca: la contraseña (alfanumérica) y una
+        // llamada a `copiarAlPortapapeles` (resources/views/filament/copiar-portapapeles.blade.php).
         Notification::make()
             ->title("Contraseña restablecida para {$usuario->email}")
-            ->body("Contraseña temporal: {$temporal} — Cópiala ahora: no se volverá a mostrar.")
+            ->body(
+                'Contraseña temporal:<br>'
+                .'<code style="font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.25rem; '
+                .'font-weight: 600; letter-spacing: 0.08em; user-select: all;">'.e($temporal).'</code><br>'
+                .'Cópiala ahora: no se volverá a mostrar.'
+            )
+            ->actions([
+                AccionAviso::make('copiarContrasena')
+                    ->label('Copiar contraseña')
+                    ->icon('heroicon-o-clipboard-document')
+                    ->button()
+                    ->extraAttributes([
+                        'data-copiar' => $temporal,
+                        'x-on:click' => 'window.copiarAlPortapapeles($el.dataset.copiar, $tooltip, $store.theme)',
+                    ]),
+            ])
             ->success()
             ->persistent()
             ->send();

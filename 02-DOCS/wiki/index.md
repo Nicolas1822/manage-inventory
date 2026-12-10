@@ -35,6 +35,7 @@
 | Verificación | Veredicto | Qué cubre |
 |---|---|---|
 | [restablecer-contrasena-2026-12-10](sdd/verifications/restablecer-contrasena-2026-12-10.md) | PASS | FTD restablecer-contrasena antes del commit |
+| [restablecer-contrasena-copiar-2026-12-10](sdd/verifications/restablecer-contrasena-copiar-2026-12-10.md) | PASS | Botón «Copiar contraseña» (T8) antes del commit |
 
 ## ftd
 

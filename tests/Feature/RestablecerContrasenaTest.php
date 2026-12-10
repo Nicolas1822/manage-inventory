@@ -8,6 +8,7 @@ use App\Filament\Resources\UserResource\Pages\EditUser;
 use App\Filament\Resources\UserResource\Pages\ListUsers;
 use App\Models\User;
 use App\Services\NegocioActual;
+use Filament\Notifications\Actions\Action as AccionAviso;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Livewire;
@@ -60,11 +61,42 @@ class RestablecerContrasenaTest extends TestCase
         $avisos = session('filament.notifications', []);
         $this->assertNotEmpty($avisos, 'No se mostró ningún aviso.');
 
-        $cuerpo = (string) end($avisos)['body'];
-        $this->assertMatchesRegularExpression('/Contraseña temporal: (\S+)/', $cuerpo);
-        preg_match('/Contraseña temporal: (\S+)/', $cuerpo, $coincidencia);
+        $aviso = end($avisos);
 
-        return $coincidencia[1];
+        // Se lee del HTML tal como lo pinta Filament, después de su sanitizador.
+        $cuerpo = (string) str((string) $aviso['body'])->sanitizeHtml();
+        $this->assertMatchesRegularExpression('/<code[^>]*>([A-Za-z0-9]+)<\/code>/', $cuerpo, 'La contraseña no está destacada en el aviso.');
+        preg_match('/<code[^>]*>([A-Za-z0-9]+)<\/code>/', $cuerpo, $coincidencia);
+        $contrasena = $coincidencia[1];
+
+        $copiar = collect($aviso['actions'] ?? [])->firstWhere('name', 'copiarContrasena');
+        $this->assertNotNull($copiar, 'El aviso no tiene el botón «Copiar contraseña».');
+
+        // Filament guarda el aviso en la sesión y lo reconstruye para pintarlo: los atributos
+        // extra se escapan en cada paso, pero el navegador solo decodifica una vez.
+        $atributos = array_map(
+            fn ($valor) => html_entity_decode((string) $valor, ENT_QUOTES | ENT_HTML5),
+            AccionAviso::fromArray($copiar)->getExtraAttributes(),
+        );
+        $this->assertSame($contrasena, $atributos['data-copiar'] ?? null, 'El botón no copia esa contraseña.');
+        $this->assertSame(
+            'window.copiarAlPortapapeles($el.dataset.copiar, $tooltip, $store.theme)',
+            $atributos['x-on:click'] ?? null,
+            'El navegador no recibiría el código del botón intacto.',
+        );
+
+        return $contrasena;
+    }
+
+    public function test_el_panel_carga_la_funcion_de_copiar_con_plan_b(): void
+    {
+        $this->actuarComo($this->superadmin());
+
+        $this->get(UserResource::getUrl('index'))
+            ->assertOk()
+            ->assertSee('window.copiarAlPortapapeles = ', false)
+            ->assertSee('navigator.clipboard.writeText', false)
+            ->assertSee("document.execCommand('copy')", false);
     }
 
     private function assertContrasenaRestablecida(User $usuario): void
